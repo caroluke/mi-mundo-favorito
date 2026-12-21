@@ -19,22 +19,33 @@ button:focus-visible{outline:5px solid #fff}
 .track i{display:block;height:100%;background:#2E8B3E}
 .panel{background:#FFF8E8;border-radius:24px;padding:18px;text-align:left;font-size:1.05rem}
 .small{font-size:1rem;background:#FFF8E8;padding:12px}
+.stage{font-size:7rem;min-height:32vh;display:flex;align-items:center;justify-content:center;line-height:1.1}
+.pop{animation:pop .5s}@keyframes pop{30%{transform:scale(1.35) rotate(-8deg)}60%{transform:scale(.9) rotate(6deg)}}
+.tool{font-size:4.5rem;background:#7ED957;width:140px;height:140px;margin:auto;border-radius:50%;box-shadow:0 8px 0 #2E8B3E;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.1)}}
+.fl{position:fixed;font-size:3rem;pointer-events:none;animation:fl 1s forwards}
+@keyframes fl{to{transform:translateY(-160px);opacity:0}}
+.stars{font-size:2rem;letter-spacing:6px}
+@media(prefers-reduced-motion:reduce){.tool{animation:none}}
 </style></head><body><main id="app"></main>
 <script>
 const C=[
-['Animales','🐶','Cuidar un perrito','Visitad una granja o leed sobre animales.'],
-['Arte','🎨','Pintar un dibujo','Dejad a mano pinturas, plastilina y papel.'],
-['Música','🎵','Tocar música','Cantad juntos o probad instrumentos.'],
-['Deporte','⚽','Jugar a la pelota','Parque, bici, baile o juegos en equipo.'],
-['Ciencia','🔬','Hacer experimentos','Probad qué flota y qué se hunde.'],
-['Construir','🧱','Construir una torre','Bloques, cajas de cartón y puzles.'],
-['Naturaleza','🌱','Plantar una flor','Plantad semillas y observad cómo crecen.'],
-['Cuentos','📚','Escuchar un cuento','Leed juntos y que invente el final.']];
+['Animales','🐾','Cuidar un animalito','Visitad una granja, un acuario o un museo de dinosaurios.','','','',[''],''],
+['Plantas','🌱','Plantar una flor','Plantad semillas y observad cómo crecen.','Riega la plantita','¡Crece, crece!','💧',['🌰','🌱','🌿','🌻'],'💧'],
+['Experimentos','🧪','Hacer experimentos','Probad qué flota y qué se hunde, o mezclad colores.','Mezcla la poción','¡Burbujas!','🧪',['🥛','🫧','🌈','✨'],'🫧'],
+['Pintar','🎨','Pintar un dibujo','Dejad a mano pinturas y plastilina.','Pinta el cuadro','¡Qué bonito!','🖌️',['⬜','🟧','🟩','🌈'],'🎨'],
+['Música','🎵','Tocar música','Cantad juntos o probad instrumentos.','Toca el piano','¡Qué bonito!','🎹',['🐻'],'🎵',1],
+['Bailar','💃','Bailar','Poned su canción favorita y bailad.','Pon música para bailar','¡A bailar!','🎶',['🧍','💃','🕺','🪩'],'🎶',1],
+['Cuentos','📖','Escuchar un cuento','Leed juntos y que invente el final.','Pasa la página','¡Había una vez!','📖',['📖','🏰','🐉','👑'],'✨'],
+['Teatro','🎭','Disfrazarte','Disfraces con ropa vieja y una función en casa.','Ponte un disfraz','¡Qué disfraz!','🎩',['🙂','🤠','🦸','🧙'],'⭐'],
+['Mundo','🗺️','Explorar el mundo','Mirad un mapa y elegid un país para conocer.','Elige adónde viajar','¡A viajar!','🧭',['🗺️','🏝️','🏔️','🚀'],'⭐']];
+const G=[['Ciencias y naturaleza','🔬',[0,1,2]],['Arte y expresión','🎨',[3,4,5]],['Humanidades y personas','📖',[6,7,8]]];
+const AN=[['Dale un hueso al perrito','¡Guau guau!','🦴','🐶','❤️'],['Juega con el gatito','¡Miau!','🧶','🐱','❤️'],['Dale de comer a los peces','¡Glub glub!','🍤','🐠','🫧'],['Dale de comer al dino','¡Roaaar!','🍖','🦖','💚']];
 const app=document.getElementById('app');
 let rounds,n,score,sound=true,timer;
 function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.9;speechSynthesis.speak(u)}
-function load(){try{return JSON.parse(localStorage.getItem('mimundo'))||[]}catch(e){return[]}}
-function save(h){try{localStorage.setItem('mimundo',JSON.stringify(h))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('mimundo2'))||[]}catch(e){return[]}}
+function save(h){try{localStorage.setItem('mimundo2',JSON.stringify(h))}catch(e){}}
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function home(){
 app.innerHTML=`<div class="face">🦊</div><h1>Mi mundo favorito</h1><button class="big" id="go">▶ Jugar</button><button class="small" id="snd"></button><button class="small" id="dad">👨‍👩‍👧 Padres (mantener pulsado)</button>`;
@@ -46,21 +57,36 @@ d.onpointerdown=hold;d.onpointerup=d.onpointerleave=d.onpointercancel=stop;
 d.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)hold()};d.onkeyup=stop;d.oncontextmenu=e=>e.preventDefault();
 }
 function start(){
-const o=mix([0,1,2,3,4,5,6,7]),p=[];
-for(let i=0;i<8;i++)p.push([o[i],o[(i+1)%8]]);
-for(let i=0;i<4;i++)p.push([o[i],o[i+4]]);
-rounds=mix(p).map(mix);n=0;score=Array(8).fill(0);turn();
+const p=[];
+for(let i=0;i<3;i++)p.push([i,3+i],[3+i,6+i],[6+i,i]);
+rounds=mix(p).map(mix);n=0;score=Array(9).fill(0);turn();
 }
 function turn(){
 const pair=rounds[n];
-app.innerHTML=`<div class="track"><i style="width:${n/12*100}%"></i></div><h1>¿Qué te gusta más?</h1>`+pair.map(k=>`<button class="card" data-k="${k}"><span>${C[k][1]}</span>${C[k][2]}</button>`).join('');
+app.innerHTML=`<div class="track"><i style="width:${n/rounds.length*100}%"></i></div><h1>¿Qué te gusta más?</h1>`+pair.map(k=>`<button class="card" data-k="${k}"><span>${C[k][1]}</span>${C[k][2]}</button>`).join('');
 say('¿Qué te gusta más? '+C[pair[0]][2]+', o '+C[pair[1]][2]);
 const shown=Date.now();
 app.querySelectorAll('.card').forEach(b=>b.onclick=()=>{
 if(Date.now()-shown<500)return;
 score[b.dataset.k]++;
-if(++n<12)turn();else end();
+scene(+b.dataset.k);
 });
+}
+let ac;
+function beep(f){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.5);o.start();o.stop(ac.currentTime+.5)}catch(e){}}
+function scene(k){
+let [,,,,ask,sd,tool,st,rx,mus]=C[k];if(k===0){const a=AN[Math.random()*4|0];ask=a[0];sd=a[1];tool=a[2];st=[a[3]];rx=a[4]}let c=0,done=false;
+app.innerHTML=`<h1>${ask}</h1><div class="stage" id="m">${st[0]}</div><div class="stars" id="hs">☆☆☆</div><button class="tool" id="t" aria-label="${ask}">${tool}</button>`;
+say(ask);
+const m=document.getElementById('m'),t=document.getElementById('t');
+t.onclick=e=>{
+if(done)return;c++;
+m.innerHTML=st[Math.min(c,st.length-1)];m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
+document.getElementById('hs').textContent='⭐'.repeat(c)+'☆'.repeat(3-c);
+const f=document.createElement('div');f.className='fl';f.textContent=rx;f.style.left=(30+Math.random()*50)+'%';f.style.top='45%';document.body.appendChild(f);setTimeout(()=>f.remove(),1000);
+if(mus)beep([262,330,392][c-1]);else{beep(300+c*120);say(sd)}
+if(c>=3){done=true;t.style.visibility='hidden';setTimeout(()=>{if(++n<rounds.length)turn();else end()},1800)}
+};
 }
 function end(){
 const h=load();h.push({f:new Date().toLocaleDateString('es-ES'),s:score});save(h.slice(-20));
@@ -72,8 +98,18 @@ function parents(){
 const h=load();
 let body='<p>Todavía no hay partidas. Cuando termine una, aquí verán sus preferencias.</p>';
 if(h.length){
-const t=C.map((c,k)=>[k,Math.round(h.reduce((a,g)=>a+g.s[k],0)/(3*h.length)*100)]).sort((a,b)=>b[1]-a[1]);
-body=`<p>Partidas: ${h.length} (última: ${h[h.length-1].f}). Porcentaje de veces que eligió cada tema:</p>`+t.map(([k,v])=>`<div>${C[k][1]} ${C[k][0]}: ${v}%<div class="track" style="border:2px solid #14452F"><i style="width:${v}%"></i></div></div>`).join('')+'<h3>Ideas para probar en casa</h3>'+t.slice(0,3).map(([k])=>`<p>${C[k][1]} ${C[k][3]}</p>`).join('')+'<p><small>Es una pista para conversar, no un test psicológico ni mide habilidades. Conviene jugar varios días. Los datos solo se guardan en este dispositivo.</small></p>';
+const tot=h.map(g=>G.map(x=>x[2].reduce((a,k)=>a+(g.s[k]||0),0)));
+const sum=r=>G.map((_,i)=>r.reduce((a,x)=>a+x[i],0));
+const sh=r=>{const t=r.reduce((a,b)=>a+b,0)||1;return r.map(v=>Math.round(v/t*100))};
+const top=r=>r.indexOf(Math.max(...r));
+const all=sh(sum(tot)),o=[0,1,2].sort((a,b)=>all[b]-all[a]);
+let msg='Jugad al menos 3 partidas para ver una tendencia.';
+if(h.length>=3)msg=(all[o[0]]>=40&&all[o[0]]-all[o[1]]>=8)?`Estos días muestra más inclinación por <b>${G[o[0]][0].toLowerCase()}</b> (${all[o[0]]}%). Puede cambiar de una semana a otra.`:'Sus intereses están muy repartidos. ¡Seguid explorando de todo!';
+let tr='';
+if(h.length>=6){const a=sh(sum(tot.slice(-3))),b=sh(sum(tot.slice(0,-3)));tr=`<p>Últimas 3 partidas: ${G[top(a)][0]}. Antes: ${G[top(b)][0]}.</p>`}
+const bar=(t,v)=>`<div>${t}: ${v}%<div class="track" style="border:2px solid #14452F"><i style="width:${v}%"></i></div></div>`;
+const th=C.map((c,k)=>[k,Math.round(h.reduce((a,g)=>a+(g.s[k]||0),0)/(2*h.length)*100)]).sort((a,b)=>b[1]-a[1]);
+body=`<p>Partidas: ${h.length} (última: ${h[h.length-1].f})</p><p>${msg}</p>${tr}<h3>Por áreas</h3>`+o.map(i=>bar(G[i][1]+' '+G[i][0],all[i])).join('')+'<h3>Por temas</h3>'+th.map(([k,v])=>bar(C[k][1]+' '+C[k][0],v)).join('')+'<h3>Ideas para probar en casa</h3>'+th.slice(0,3).map(([k])=>`<p>${C[k][1]} ${C[k][3]}</p>`).join('')+'<p><small>Es una pista para conversar, no un test ni un diagnóstico. A esta edad los gustos cambian mucho. Los datos solo se guardan en este dispositivo.</small></p>';
 }
 app.innerHTML=`<h1>Zona de padres</h1><div class="panel">${body}</div><button class="big" id="ok">Volver</button><button class="small" id="del">Borrar resultados</button>`;
 scrollTo(0,0);
