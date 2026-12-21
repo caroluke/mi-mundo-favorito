@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi mundo favorito</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#FF9F1C;font-family:'Baloo 2',sans-serif;color:#14452F;text-align:center;user-select:none;-webkit-user-select:none}
+main{max-width:460px;margin:auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+h1{font-size:2.3rem;line-height:1.1;margin:0}
+button{font:800 1.5rem 'Baloo 2',sans-serif;color:#14452F;border:0;border-radius:28px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:5px solid #fff}
+.big{background:#7ED957;padding:18px;box-shadow:0 8px 0 #2E8B3E}
+.card{background:#FFF8E8;padding:14px;box-shadow:0 8px 0 #2E8B3E;min-height:28vh}
+.card:active,.big:active{transform:translateY(6px);box-shadow:0 2px 0 #2E8B3E}
+.card span{display:block;font-size:5.5rem;line-height:1.2}
+.face{font-size:7rem;line-height:1.2}
+.track{height:18px;background:#fff;border-radius:9px;overflow:hidden}
+.track i{display:block;height:100%;background:#2E8B3E}
+.panel{background:#FFF8E8;border-radius:24px;padding:18px;text-align:left;font-size:1.05rem}
+.small{font-size:1rem;background:#FFF8E8;padding:12px}
+</style></head><body><main id="app"></main>
+<script>
+const C=[
+['Animales','🐶','Cuidar un perrito','Visitad una granja o leed sobre animales.'],
+['Arte','🎨','Pintar un dibujo','Dejad a mano pinturas, plastilina y papel.'],
+['Música','🎵','Tocar música','Cantad juntos o probad instrumentos.'],
+['Deporte','⚽','Jugar a la pelota','Parque, bici, baile o juegos en equipo.'],
+['Ciencia','🔬','Hacer experimentos','Probad qué flota y qué se hunde.'],
+['Construir','🧱','Construir una torre','Bloques, cajas de cartón y puzles.'],
+['Naturaleza','🌱','Plantar una flor','Plantad semillas y observad cómo crecen.'],
+['Cuentos','📚','Escuchar un cuento','Leed juntos y que invente el final.']];
+const app=document.getElementById('app');
+let rounds,n,score,sound=true,timer;
+function say(t){if(!sound||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.9;speechSynthesis.speak(u)}
+function load(){try{return JSON.parse(localStorage.getItem('mimundo'))||[]}catch(e){return[]}}
+function save(h){try{localStorage.setItem('mimundo',JSON.stringify(h))}catch(e){}}
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function home(){
+app.innerHTML=`<div class="face">🦊</div><h1>Mi mundo favorito</h1><button class="big" id="go">▶ Jugar</button><button class="small" id="snd"></button><button class="small" id="dad">👨‍👩‍👧 Padres (mantener pulsado)</button>`;
+const s=document.getElementById('snd'),label=()=>s.textContent=sound?'🔊 Voz activada':'🔇 Voz apagada';label();
+s.onclick=()=>{sound=!sound;label()};
+document.getElementById('go').onclick=start;
+const d=document.getElementById('dad'),stop=()=>clearTimeout(timer),hold=()=>{stop();timer=setTimeout(parents,2000)};
+d.onpointerdown=hold;d.onpointerup=d.onpointerleave=d.onpointercancel=stop;
+d.onkeydown=e=>{if(e.key==='Enter'&&!e.repeat)hold()};d.onkeyup=stop;d.oncontextmenu=e=>e.preventDefault();
+}
+function start(){
+const o=mix([0,1,2,3,4,5,6,7]),p=[];
+for(let i=0;i<8;i++)p.push([o[i],o[(i+1)%8]]);
+for(let i=0;i<4;i++)p.push([o[i],o[i+4]]);
+rounds=mix(p).map(mix);n=0;score=Array(8).fill(0);turn();
+}
+function turn(){
+const pair=rounds[n];
+app.innerHTML=`<div class="track"><i style="width:${n/12*100}%"></i></div><h1>¿Qué te gusta más?</h1>`+pair.map(k=>`<button class="card" data-k="${k}"><span>${C[k][1]}</span>${C[k][2]}</button>`).join('');
+say('¿Qué te gusta más? '+C[pair[0]][2]+', o '+C[pair[1]][2]);
+const shown=Date.now();
+app.querySelectorAll('.card').forEach(b=>b.onclick=()=>{
+if(Date.now()-shown<500)return;
+score[b.dataset.k]++;
+if(++n<12)turn();else end();
+});
+}
+function end(){
+const h=load();h.push({f:new Date().toLocaleDateString('es-ES'),s:score});save(h.slice(-20));
+app.innerHTML=`<div class="face">🎉</div><h1>¡Muy bien!<br>¡Has terminado!</h1><button class="big" id="ok">Volver al inicio</button>`;
+say('¡Muy bien! Has terminado');
+document.getElementById('ok').onclick=home;
+}
+function parents(){
+const h=load();
+let body='<p>Todavía no hay partidas. Cuando termine una, aquí verán sus preferencias.</p>';
+if(h.length){
+const t=C.map((c,k)=>[k,Math.round(h.reduce((a,g)=>a+g.s[k],0)/(3*h.length)*100)]).sort((a,b)=>b[1]-a[1]);
+body=`<p>Partidas: ${h.length} (última: ${h[h.length-1].f}). Porcentaje de veces que eligió cada tema:</p>`+t.map(([k,v])=>`<div>${C[k][1]} ${C[k][0]}: ${v}%<div class="track" style="border:2px solid #14452F"><i style="width:${v}%"></i></div></div>`).join('')+'<h3>Ideas para probar en casa</h3>'+t.slice(0,3).map(([k])=>`<p>${C[k][1]} ${C[k][3]}</p>`).join('')+'<p><small>Es una pista para conversar, no un test psicológico ni mide habilidades. Conviene jugar varios días. Los datos solo se guardan en este dispositivo.</small></p>';
+}
+app.innerHTML=`<h1>Zona de padres</h1><div class="panel">${body}</div><button class="big" id="ok">Volver</button><button class="small" id="del">Borrar resultados</button>`;
+scrollTo(0,0);
+document.getElementById('ok').onclick=home;
+const del=document.getElementById('del');let sure=false;
+del.onclick=()=>{if(!sure){sure=true;del.textContent='Toca otra vez para borrar';return}save([]);parents()};
+}
+home();
+</script></body></html>
